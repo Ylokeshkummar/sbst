@@ -1,8 +1,8 @@
 # Run with Docker Compose
 
-This setup runs the packaged Spring Boot application and a persistent MySQL 8 database. On first startup, the application creates or updates its schema in the configured database. The database starts without preloaded application records.
+This setup runs the packaged Spring Boot application in Docker and connects it to the external Clever Cloud MySQL database. Docker Compose does not start a database container.
 
-1. Copy `.env.example` to `.env` and replace both password values with strong passwords.
+1. Copy `.env.example` to `.env` and set `MYSQL_PASSWORD` to the database password from Clever Cloud. `.env` is ignored by Git and excluded from the Docker build context; never commit it.
 2. Build and start the services:
 
    ```sh
@@ -11,12 +11,14 @@ This setup runs the packaged Spring Boot application and a persistent MySQL 8 da
 
 3. Open <http://localhost:8081>. Follow startup output with `docker compose logs -f app`.
 
-The application waits until MySQL is healthy before starting. MySQL data, application logs, and application data are stored in named volumes and survive container recreation. The database starts without preloaded application records.
+The JDBC connection requires TLS. The application uses `DDL_AUTO=update` to create or update its schema in the configured database. Application logs and application data are stored in named volumes and survive container recreation.
 
-Stop the services with `docker compose down`; this keeps the data. `docker compose down -v` removes the volumes and permanently deletes the database and persisted application files.
+Stop the app with `docker compose down`; this does not affect the external database. `docker compose down -v` removes only the local application volumes.
 
-The database name and application credentials can be changed in `.env`. Do not commit `.env`.
+The database host, port, name, username, and password are configured through `.env`. Do not commit `.env` or paste the password into source files.
 
 ## Deploy with Render
 
-`render.yaml` describes one free web service with no database. The app starts, but data features fail until a MySQL database is connected. To connect one, set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` and `DDL_AUTO=update` on the service.
+`render.yaml` describes the web service; it does not provision a database. The app connects directly to the external Clever Cloud MySQL database over TLS. Blueprint configuration supplies the JDBC URL, username, and schema-update setting. Set `SPRING_DATASOURCE_PASSWORD` in the Render Dashboard when prompted; do not commit it to the Blueprint.
+
+Back up the external database regularly with `mysqldump` or Clever Cloud's supported backup tooling, keep backups outside the database service, and periodically test a restore.

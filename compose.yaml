@@ -6,35 +6,15 @@ services:
       - "8081:8081"
     environment:
       PORT: "8081"
-      SPRING_DATASOURCE_URL: "jdbc:mysql://db:3306/${MYSQL_DATABASE:-sribalajisanitaryprod}?createDatabaseIfNotExist=true"
-      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:-sbst_app}"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${MYSQL_HOST:?Set MYSQL_HOST in .env}:${MYSQL_PORT:-3306}/${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}?sslMode=REQUIRED"
+      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:?Set MYSQL_USER in .env}"
       SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
-    depends_on:
-      db:
-        condition: service_healthy
+      DDL_AUTO: update
     volumes:
       - app_logs:/app/logs
       - app_data:/app/data
     restart: unless-stopped
 
-  db:
-    image: mysql:8.0
-    environment:
-      MYSQL_DATABASE: "${MYSQL_DATABASE:-sribalajisanitaryprod}"
-      MYSQL_USER: "${MYSQL_USER:-sbst_app}"
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 30s
-    restart: unless-stopped
-
 volumes:
-  mysql_data:
   app_logs:
   app_data:
